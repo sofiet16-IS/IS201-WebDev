@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A click-and-guess geography game by Sofie Theurer.">
+  <title>World Explorer | Geography Game</title>
+  <style>
+    :root {
+      --ink: #213640;
+      --muted: #64757b;
+      --navy: #183d4b;
+      --sky: #eaf2f3;
+      --paper: #fffefa;
+      --ocean: #e1eff1;
+      --country: #c8dadd;
+      --country-hover: #f0bd6f;
+      --correct: #73b896;
+      --incorrect: #e49a8a;
+      --line: #d5e1df;
+      --gold: #e2a13d;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      line-height: 1.55;
+    }
+    a { color: #246074; }
+    a:focus-visible, button:focus-visible, input:focus-visible, .country:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .topbar { background: var(--navy); color: white; }
+    .topbar-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: .85rem 1.25rem;
+    }
+    .brand { color: white; font-weight: 700; text-decoration: none; }
+    .topbar a:last-child { color: #e8f3f4; }
+
+    .page { max-width: 1240px; margin: 2.25rem auto; padding: 0 1.25rem; }
+    .intro { margin-bottom: 1.5rem; }
+    .eyebrow {
+      margin: 0 0 .35rem;
+      color: #397263;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: .35rem; color: var(--navy); font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1; }
+    .intro p:last-child { margin-bottom: 0; color: var(--muted); }
+
+    .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 285px; gap: 1.25rem; align-items: start; }
+    .map-panel, .game-panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 8px 22px rgba(24, 61, 75, .07);
+    }
+    .map-panel { min-width: 0; padding: 1rem; }
+    .map-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .2rem .35rem .75rem; }
+    .map-heading h2 { margin: 0; color: var(--navy); font-size: 1.1rem; }
+    .map-hint { margin: .7rem .35rem 0; color: var(--muted); font-size: .9rem; }
+    .map-frame {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 240px;
+      border-radius: 10px;
+      background: var(--ocean);
+    }
+    #world-map { display: block; width: 100%; height: auto; }
+    .map-message {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      color: var(--muted);
+      text-align: center;
+      pointer-events: none;
+    }
+    .map-message[hidden] { display: none; }
+    .country {
+      fill: var(--country);
+      stroke: #fffefa;
+      stroke-width: .8px;
+      vector-effect: non-scaling-stroke;
+      cursor: pointer;
+      transition: fill .14s ease;
+    }
+    .country:hover { fill: var(--country-hover); }
+    .country.is-correct { fill: var(--correct); }
+    .country.is-incorrect { fill: var(--incorrect); }
+    .country.is-selected { stroke: #183d4b; stroke-width: 2px; }
+    .country.is-correct:hover { fill: #5fa582; }
+
+    .game-panel { padding: 1.25rem; }
+    .game-panel h2 { margin-bottom: .5rem; color: var(--navy); font-size: 1.35rem; }
+    .instruction { margin-bottom: 1.1rem; color: var(--muted); font-size: .95rem; }
+    label { display: block; margin-bottom: .4rem; font-size: .92rem; font-weight: 700; }
+    input[type="text"] {
+      width: 100%;
+      min-height: 44px;
+      padding: .65rem .75rem;
+      border: 1px solid #aabdc1;
+      border-radius: 7px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+    }
+    .button-row { display: grid; grid-template-columns: 1fr; gap: .55rem; margin-top: .65rem; }
+    button {
+      min-height: 42px;
+      padding: .6rem .85rem;
+      border: 0;
+      border-radius: 7px;
+      background: var(--navy);
+      color: white;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+    button:hover:not(:disabled) { background: #285967; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    #reset-button { border: 1px solid #aac0c3; background: transparent; color: var(--navy); }
+    #reset-button:hover { background: #edf4f4; }
+    .status {
+      min-height: 3.3rem;
+      margin: .9rem 0;
+      padding: .65rem .75rem;
+      border-left: 4px solid #9bb7bd;
+      background: #f0f6f6;
+      color: var(--ink);
+      font-size: .92rem;
+    }
+    .status.is-correct { border-color: #4d9a72; background: #e8f4ed; }
+    .status.is-incorrect { border-color: #cb715e; background: #fbefec; }
+    .suggestion-button {
+      width: 100%;
+      margin: -.25rem 0 .8rem;
+      border: 1px solid #d5b56f;
+      background: #fff4d9;
+      color: #594419;
+    }
+    .suggestion-button:hover:not(:disabled) { background: #f8e8bb; }
+    .scoreboard { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .scoreboard strong { color: var(--navy); }
+    .legend { display: grid; gap: .4rem; margin-top: .9rem; color: var(--muted); font-size: .85rem; }
+    .legend-item { display: flex; align-items: center; gap: .5rem; }
+    .swatch { width: 14px; height: 14px; border: 1px solid rgba(0,0,0,.12); border-radius: 3px; }
+    .swatch.neutral { background: var(--country); }
+    .swatch.good { background: var(--correct); }
+    .swatch.miss { background: var(--incorrect); }
+    .credit { margin: 1rem 0 0; color: var(--muted); font-size: .75rem; text-align: right; }
+
+    @media (max-width: 850px) {
+      .game-layout { grid-template-columns: 1fr; }
+      .game-panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+      .game-panel .panel-heading, .game-panel .legend, .game-panel .scoreboard { grid-column: 1 / -1; }
+      .game-panel form { grid-column: 1; }
+      .game-panel .status { grid-column: 2; grid-row: 2; align-self: end; }
+      .game-panel .scoreboard { grid-row: 3; }
+      .game-panel .legend { grid-row: 4; }
+    }
+    @media (max-width: 560px) {
+      .topbar-inner { align-items: flex-start; flex-direction: column; }
+      .page { margin: 1.25rem auto; padding: 0 .75rem; }
+      .map-panel { padding: .6rem; }
+      .map-heading { align-items: flex-start; flex-direction: column; }
+      .game-panel { display: block; }
+      .map-frame { min-height: 170px; }
+      .credit { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="scratch.html">← Spring Hikes</a>
+      <a href="../index.html">Sofie’s site home</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro" aria-labelledby="game-title">
+      <p class="eyebrow">Sofie's bored in class...</p>
+      <h1 id="game-title">Where in the world?</h1>
+      <p>Click a country, type its name, and see if you got it!</p>
+    </section>
+
+    <div class="game-layout">
+      <section class="map-panel" aria-labelledby="map-heading">
+        <div class="map-heading">
+          <h2 id="map-heading">Choose a country on the map</h2>
+          <span id="map-count">Loading countries…</span>
+        </div>
+        <div class="map-frame">
+          <svg id="world-map" viewBox="0 0 1200 620" role="group" aria-label="Interactive world map">
+            <title>Interactive world map</title>
+            <desc>Click a country, then type its name in the answer box.</desc>
+          </svg>
+          <div class="map-message" id="map-message" role="status">Loading the map…</div>
+        </div>
+        <p class="map-hint">Select a country shape, then enter your guess in the panel.</p>
+      </section>
+
+      <aside class="game-panel" aria-label="Guess controls">
+        <div class="panel-heading">
+          <p class="eyebrow">Your turn</p>
+          <h2>Can you name it?</h2>
+          <p class="instruction" id="selection-prompt">Click a country on the map to begin.</p>
+        </div>
+        <form id="guess-form">
+          <label for="country-guess">Country name</label>
+          <input id="country-guess" name="country-guess" type="text" autocomplete="off" placeholder="Choose a country first" disabled>
+          <div class="button-row">
+            <button id="guess-button" type="submit" disabled>Check my guess</button>
+          </div>
+          <button class="suggestion-button" id="suggestion-button" type="button" hidden>Use suggested spelling</button>
+        </form>
+        <p class="status" id="game-status" role="status" aria-live="polite">The map is loading.</p>
+        <div class="scoreboard" aria-live="polite">
+          <span>Found <strong id="found-count">0</strong></span>
+          <span>Misses <strong id="miss-count">0</strong></span>
+        </div>
+        <div class="legend" aria-label="Map colors">
+          <div class="legend-item"><span class="swatch neutral"></span>Not guessed yet</div>
+          <div class="legend-item"><span class="swatch good"></span>Correct</div>
+          <div class="legend-item"><span class="swatch miss"></span>Incorrect guess</div>
+        </div>
+        <button id="reset-button" type="button">Reset map</button>
+      </aside>
+    </div>
+    <p class="credit">Country boundaries from Natural Earth, via world-atlas.</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script>
+    (() => {
+      const mapSvg = d3.select("#world-map");
+      const mapMessage = document.getElementById("map-message");
+      const mapCount = document.getElementById("map-count");
+      const form = document.getElementById("guess-form");
+      const input = document.getElementById("country-guess");
+      const guessButton = document.getElementById("guess-button");
+      const suggestionButton = document.getElementById("suggestion-button");
+      const resetButton = document.getElementById("reset-button");
+      const statusBox = document.getElementById("game-status");
+      const selectionPrompt = document.getElementById("selection-prompt");
+      const foundCount = document.getElementById("found-count");
+      const missCount = document.getElementById("miss-count");
+
+      const width = 1200;
+      const height = 620;
+      const countryStates = new Map();
+      let countries = [];
+      let activeCountry = null;
+      let found = 0;
+      let misses = 0;
+
+      const aliases = {
+        "united states of america": ["united states", "usa", "u s a", "us"],
+        "united kingdom": ["uk", "great britain", "britain"],
+        "russian federation": ["russia"],
+        "czechia": ["czech republic"],
+        "cote d'ivoire": ["ivory coast"],
+        "turkiye": ["turkey"],
+        "viet nam": ["vietnam"],
+        "lao people's democratic republic": ["laos"],
+        "eswatini": ["swaziland"],
+        "north macedonia": ["macedonia"],
+        "myanmar": ["burma"],
+        "timor-leste": ["east timor"],
+        "republic of korea": ["south korea"],
+        "democratic people's republic of korea": ["north korea"],
+        "democratic republic of the congo": ["dr congo", "drc", "congo kinshasa"],
+        "republic of the congo": ["congo", "congo brazzaville"],
+        "bolivia": ["bolivia"],
+        "tanzania": ["united republic of tanzania"]
+      };
+
+      function normalize(value) {
+        return value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+      }
+
+      function getId(country) {
+        return String(country.id ?? country.properties.name);
+      }
+
+      function setStatus(message, kind = "") {
+        statusBox.textContent = message;
+        statusBox.className = `status${kind ? ` is-${kind}` : ""}`;
+      }
+
+      function acceptedNamesFor(countryName) {
+        const normalizedName = normalize(countryName);
+        const names = new Set([normalizedName]);
+        for (const [canonical, alternatives] of Object.entries(aliases)) {
+          const normalizedCanonical = normalize(canonical);
+          const normalizedAlternatives = alternatives.map(normalize);
+          if (normalizedCanonical === normalizedName || normalizedAlternatives.includes(normalizedName)) {
+            names.add(normalizedCanonical);
+            normalizedAlternatives.forEach(name => names.add(name));
+          }
+        }
+        return [...names].filter(Boolean);
+      }
+
+      function editDistance(first, second) {
+        const grid = Array.from({ length: first.length + 1 }, () => Array(second.length + 1).fill(0));
+        for (let i = 0; i <= first.length; i += 1) grid[i][0] = i;
+        for (let j = 0; j <= second.length; j += 1) grid[0][j] = j;
+        for (let i = 1; i <= first.length; i += 1) {
+          for (let j = 1; j <= second.length; j += 1) {
+            const cost = first[i - 1] === second[j - 1] ? 0 : 1;
+            grid[i][j] = Math.min(
+              grid[i - 1][j] + 1,
+              grid[i][j - 1] + 1,
+              grid[i - 1][j - 1] + cost
+            );
+            if (i > 1 && j > 1 && first[i - 1] === second[j - 2] && first[i - 2] === second[j - 1]) {
+              grid[i][j] = Math.min(grid[i][j], grid[i - 2][j - 2] + 1);
+            }
+          }
+        }
+        return grid[first.length][second.length];
+      }
+
+      function findSuggestion(guess, countryName) {
+        const belongsToAnotherCountry = countries.some(country =>
+          country !== activeCountry && acceptedNamesFor(country.properties.name).includes(guess)
+        );
+        if (belongsToAnotherCountry) return false;
+
+        const candidates = acceptedNamesFor(countryName);
+        const closestDistance = Math.min(...candidates.map(name => editDistance(guess, name)));
+        const allowedTypos = normalize(countryName).length >= 10 ? 2 : 1;
+        return closestDistance > 0 && closestDistance <= allowedTypos;
+      }
+
+      function updateCountryStyles() {
+        mapSvg.selectAll(".country")
+          .classed("is-correct", d => countryStates.get(getId(d)) === "correct")
+          .classed("is-incorrect", d => countryStates.get(getId(d)) === "incorrect")
+          .classed("is-selected", d => activeCountry && getId(activeCountry) === getId(d));
+      }
+
+      function selectCountry(country) {
+        const state = countryStates.get(getId(country));
+        if (state === "correct") {
+          setStatus("You already found that one. Pick another country!");
+          return;
+        }
+        activeCountry = country;
+        input.disabled = false;
+        guessButton.disabled = false;
+        input.value = "";
+        suggestionButton.hidden = true;
+        selectionPrompt.textContent = "Country selected — what is its name?";
+        setStatus("Type your guess and press Check my guess.");
+        updateCountryStyles();
+        input.focus();
+      }
+
+      function checkGuess() {
+        if (!activeCountry) {
+          setStatus("Click a country on the map first.", "incorrect");
+          return;
+        }
+        const guess = normalize(input.value);
+        if (!guess) {
+          setStatus("Type a country name before checking.", "incorrect");
+          input.focus();
+          return;
+        }
+        suggestionButton.hidden = true;
+        const actual = activeCountry.properties.name;
+        const accepted = acceptedNamesFor(actual);
+
+        if (accepted.includes(guess)) {
+          countryStates.set(getId(activeCountry), "correct");
+          found += 1;
+          foundCount.textContent = found;
+          setStatus(`Correct — ${actual}! Choose another country to keep playing.`, "correct");
+          selectionPrompt.textContent = "Nice work. Pick another country.";
+          activeCountry = null;
+          input.value = "";
+          input.disabled = true;
+          guessButton.disabled = true;
+          suggestionButton.hidden = true;
+          updateCountryStyles();
+        } else {
+          countryStates.set(getId(activeCountry), "incorrect");
+          misses += 1;
+          missCount.textContent = misses;
+          updateCountryStyles();
+          if (findSuggestion(guess, actual)) {
+            setStatus(`Did you mean ${actual}?`, "incorrect");
+            suggestionButton.textContent = `Use ${actual}`;
+            suggestionButton.hidden = false;
+          } else {
+            setStatus("Not quite. Try another name, or click a different country.", "incorrect");
+          }
+          input.select();
+        }
+      }
+
+      function acceptSuggestion() {
+        if (!activeCountry) return;
+        const actual = activeCountry.properties.name;
+        countryStates.set(getId(activeCountry), "correct");
+        found += 1;
+        foundCount.textContent = found;
+        setStatus(`Correct — ${actual}! Choose another country to keep playing.`, "correct");
+        selectionPrompt.textContent = "Nice work. Pick another country.";
+        activeCountry = null;
+        input.value = "";
+        input.disabled = true;
+        guessButton.disabled = true;
+        suggestionButton.hidden = true;
+        updateCountryStyles();
+      }
+
+      function resetGame() {
+        countryStates.clear();
+        activeCountry = null;
+        found = 0;
+        misses = 0;
+        foundCount.textContent = "0";
+        missCount.textContent = "0";
+        input.value = "";
+        input.disabled = true;
+        guessButton.disabled = true;
+        suggestionButton.hidden = true;
+        selectionPrompt.textContent = "Click a country on the map to begin.";
+        setStatus("Choose any country to start a new round.");
+        updateCountryStyles();
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        checkGuess();
+      });
+      resetButton.addEventListener("click", resetGame);
+      suggestionButton.addEventListener("click", acceptSuggestion);
+      input.addEventListener("input", () => {
+        if (!suggestionButton.hidden) {
+          suggestionButton.hidden = true;
+          setStatus("Check your updated spelling when you’re ready.");
+        }
+      });
+
+      function drawMap(features) {
+        const collection = { type: "FeatureCollection", features };
+        const projection = d3.geoNaturalEarth1().fitExtent([[12, 12], [width - 12, height - 12]], collection);
+        const path = d3.geoPath(projection);
+
+        mapSvg.selectAll("path.country")
+          .data(features, getId)
+          .join("path")
+          .attr("class", "country")
+          .attr("d", path)
+          .attr("tabindex", 0)
+          .attr("role", "button")
+          .attr("aria-label", "Selectable country")
+          .on("click", (event, country) => selectCountry(country))
+          .on("keydown", (event, country) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectCountry(country);
+            }
+          });
+
+        mapCount.textContent = `${features.length} countries`;
+        mapMessage.hidden = true;
+        input.disabled = true;
+        setStatus("Click any country on the map to begin.");
+      }
+
+      async function loadMap() {
+        try {
+          const world = await d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
+          countries = topojson.feature(world, world.objects.countries).features
+            .filter(country => country.properties?.name && country.properties.name !== "Antarctica");
+          drawMap(countries);
+        } catch (error) {
+          mapMessage.hidden = false;
+          mapMessage.textContent = "The map could not load. Check your internet connection and refresh the page.";
+          mapCount.textContent = "Map unavailable";
+          setStatus("Map data needs an internet connection to load.", "incorrect");
+        }
+      }
+
+      loadMap();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+:root {
+  --sky: #dcebf5;
+  --navy: #17324d;
+  --blue: #315b78;
+  --ink: #263442;
+  --muted: #5f7080;
+  --line: #b9d0df;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+}
+
+a { color: var(--blue); }
+a:hover, a:focus { color: var(--navy); }
+
+.site-header {
+  background: var(--navy);
+  color: white;
+}
+
+.header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: .8rem 1rem;
+}
+
+.site-title { color: white; font-weight: bold; text-decoration: none; }
+.site-nav { display: flex; gap: 1rem; }
+.site-nav a { color: white; }
+
+.page-wrap { max-width: 850px; margin: 2rem auto; padding: 0 1rem; }
+.intro { padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.eyebrow { margin: 0 0 .25rem; color: var(--blue); font-size: .85rem; font-weight: bold; }
+h1, h2 { color: var(--navy); }
+h1 { margin: 0 0 .5rem; font-size: clamp(2rem, 5vw, 2.8rem); }
+.intro p:last-child { max-width: 640px; color: var(--muted); }
+
+.jump-nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 1rem 0 2rem; }
+.content-section { margin: 2rem 0; scroll-margin-top: 1rem; }
+h2 { margin: 0 0 .8rem; font-size: 1.5rem; }
+.hike-list { padding-left: 1.5rem; }
+.hike-list > li { margin: 1.5rem 0 2.5rem; padding-left: .3rem; scroll-margin-top: 1rem; }
+.hike-list > li::marker { color: var(--blue); font-size: 1.15rem; font-weight: bold; }
+.details-list { margin: .5rem 0 1rem; padding-left: 1.25rem; }
+
+.media-placeholder, .tableau-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  padding: 1rem;
+  border: 1px dashed var(--blue);
+  background: rgba(255, 255, 255, .55);
+  color: var(--muted);
+  text-align: center;
+}
+.media-placeholder { max-width: 620px; }
+.video-placeholder { min-height: 280px; }
+.hike-photo, .hike-video { display: block; width: 100%; max-width: 700px; border: 0; }
+.hike-photo { height: auto; }
+.hike-video { aspect-ratio: 16 / 9; }
+.tableau-placeholder { min-height: 320px; }
+
+.page-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; margin-top: 2rem; }
+.site-footer { padding: .8rem 1rem; background: var(--navy); color: white; text-align: center; }
+.site-footer p { margin: 0; }
+
+@media (max-width: 560px) {
+  .header-inner { align-items: flex-start; flex-direction: column; }
+  .page-wrap { margin-top: 1rem; }
+  .video-placeholder { min-height: 200px; }
+  .tableau-placeholder { min-height: 240px; }
+}
+
+/* Keep the Tableau embed centered and inside the content width. */
+#tableau .tableau-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+#tableau .tableauPlaceholder {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 0 auto !important;
+}
+
+#tableau iframe,
+#tableau tableau-viz,
+#tableau .tableauViz {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: clamp(400px, 70vh, 700px) !important;
+  margin: 0 auto !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 560px) {
+  #tableau iframe,
+  #tableau tableau-viz,
+  #tableau .tableauViz {
+    height: clamp(360px, 65vh, 600px) !important;
+  }
+}
+
+/* Give the Tableau visualization more room than the regular page content. */
+#tableau {
+  position: relative;
+  left: 50%;
+  width: min(1200px, calc(100vw - 2rem));
+  margin-left: 0;
+  transform: translateX(-50%);
+}
